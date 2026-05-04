@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>我的网站</title>
+</head>
+<body>
+    <h1>Hello World!</h1>
+    <p>污水处理系统。</p>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>智能水务管理平台 | WaterGPT - 农村污水处理AI仪表板</title>
+    <!-- 字体 & 图标库 -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- Three.js CDN -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js"
+            }
+        }
+    </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f5f7fb;
+            color: #1e2a3e;
+            overflow-x: hidden;
+        }
+
+        /* 整体布局 */
+        .app-wrapper {
+            display: flex;
+            min-height: 100vh;
+            position: relative;
+        }
+
+        /* ========= 左侧导航栏 (固定悬浮) ========= */
+        .sidebar {
+            width: 280px;
+            background: #ffffff;
+            backdrop-filter: blur(0px);
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.02), 1px 0 10px rgba(0, 0, 0, 0.03);
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 100vh;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+            border-right: 1px solid #eef2f6;
+        }
+
+        .sidebar-header {
+            padding: 28px 24px;
+            border-bottom: 1px solid #eef2f6;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            background: linear-gradient(135deg, #2b6e9f, #0f4c6b);
+            width: 36px;
+            height: 36px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 20px;
+            box-shadow: 0 4px 8px rgba(0, 100, 148, 0.2);
+        }
+
+        .logo-text h2 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #0f2c3b;
+            letter-spacing: -0.3px;
+        }
+
+        .logo-text p {
+            font-size: 0.7rem;
+            color: #5e7a93;
+            margin-top: 2px;
+        }
+
+        .nav-menu {
+            flex: 1;
+            padding: 24px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 16px;
+            border-radius: 14px;
+            font-weight: 500;
+            font-size: 0.95rem;
+            color: #3b5c7a;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .nav-item i {
+            width: 24px;
+            font-size: 1.2rem;
+            color: #6c8eae;
+        }
+
+        .nav-item:hover {
+            background: #f0f4f9;
+            color: #1e6f9f;
+        }
+
+        .nav-item.active {
+            background: #eef3fc;
+            color: #0f6b9c;
+            font-weight: 600;
+            border-left: 3px solid #2c8cbb;
+        }
+
+        .nav-item.active i {
+            color: #1c7eb0;
+        }
+
+        /* 右侧主区域 */
+        .main-content {
+            flex: 1;
+            margin-left: 280px;
+            width: calc(100% - 280px);
+            transition: margin 0.3s;
+        }
+
+        /* 顶部搜索栏 + 多引擎切换 */
+        .search-header {
+            background: #ffffff;
+            padding: 16px 32px;
+            border-bottom: 1px solid #edf2f7;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            position: sticky;
+            top: 0;
+            z-index: 90;
+            backdrop-filter: blur(12px);
+            background: rgba(255, 255, 255, 0.96);
+        }
+
+        .engine-switch {
+            display: flex;
+            gap: 8px;
+            background: #f1f5f9;
+            padding: 4px;
+            border-radius: 60px;
+        }
+
+        .engine-btn {
+            border: none;
+            background: transparent;
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #385f7a;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .engine-btn.active {
+            background: white;
+            color: #1a6b9a;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+        }
+
+        .search-box {
+            flex: 1;
+            max-width: 500px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            background: #f8fafc;
+            border-radius: 48px;
+            padding: 4px 6px 4px 18px;
+            border: 1px solid #e2edf2;
+        }
+
+        .search-box input {
+            flex: 1;
+            border: none;
+            background: transparent;
+            padding: 12px 0;
+            font-size: 0.9rem;
+            outline: none;
+        }
+
+        .search-box button {
+            background: #1c7eb0;
+            border: none;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 40px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        /* 内容容器 */
+        .content-sections {
+            padding: 24px 32px 60px 32px;
+        }
+
+        /* 每个分类区块 */
+        .section-block {
+            margin-bottom: 56px;
+            scroll-margin-top: 90px;
+        }
+
+        .section-title {
+            font-size: 1.7rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #1e3a4d;
+            letter-spacing: -0.3px;
+        }
+
+        .section-desc {
+            color: #5f7f9a;
+            margin-bottom: 24px;
+            font-size: 0.9rem;
+        }
+
+        /* 二级标签组 */
+        .secondary-tabs {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 28px;
+            border-bottom: 1px solid #e2edf2;
+            padding-bottom: 10px;
+        }
+
+        .sec-tab {
+            padding: 6px 18px;
+            border-radius: 40px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            background: transparent;
+            color: #5a7e9e;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .sec-tab.active {
+            background: #e9f2f9;
+            color: #146b94;
+            font-weight: 600;
+        }
+
+        /* 卡片网格 */
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .nav-card {
+            background: white;
+            border-radius: 24px;
+            padding: 18px;
+            display: flex;
+            gap: 16px;
+            align-items: flex-start;
+            transition: all 0.25s ease;
+            border: 1px solid #eef2f6;
+            cursor: pointer;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+        }
+
+        .nav-card:hover {
+            transform: translateY(-4px);
+            border-color: #cde3ef;
+            box-shadow: 0 12px 20px -12px rgba(0, 32, 64, 0.12);
+        }
+
+        .card-icon {
+            background: #eef3fc;
+            width: 48px;
+            height: 48px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+            color: #1f7aa8;
+        }
+
+        .card-info h4 {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .card-info p {
+            font-size: 0.8rem;
+            color: #6a8eae;
+            line-height: 1.35;
+        }
+
+        /* 仪表板专用可视化区块 (示意图+图表+3D膜) */
+        .dashboard-viz {
+            background: #ffffff;
+            border-radius: 32px;
+            padding: 24px 28px;
+            margin-bottom: 48px;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.02), 0 1px 3px rgba(0,0,0,0.03);
+            border: 1px solid #ecf3f8;
+        }
+
+        .viz-title {
+            font-weight: 600;
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #204e6e;
+        }
+
+        .bio-schematic {
+            background: #fafdfe;
+            border-radius: 26px;
+            padding: 20px;
+            margin-bottom: 32px;
+            border: 1px solid #e3eff5;
+        }
+
+        .schematic-svg svg {
+            width: 100%;
+            max-height: 220px;
+        }
+
+        .metrics-2col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 28px;
+            margin-top: 20px;
+        }
+
+        .metric-card {
+            background: #fbfdff;
+            border-radius: 26px;
+            padding: 18px;
+            border: 1px solid #eef3fc;
+        }
+
+        .alert-warning {
+            background: #fff7e5;
+            border-left: 4px solid #f5a623;
+            padding: 16px;
+            border-radius: 20px;
+            margin-top: 12px;
+        }
+
+        /* 3D canvas 容器 */
+        #membraneCanvas {
+            width: 100%;
+            height: 220px;
+            border-radius: 28px;
+            background: #f9feff;
+        }
+
+        /* 响应式 + 汉堡菜单 */
+        .menu-toggle {
+            display: none;
+            position: fixed;
+            top: 18px;
+            left: 18px;
+            z-index: 110;
+            background: white;
+            border: none;
+            font-size: 26px;
+            width: 44px;
+            height: 44px;
+            border-radius: 40px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            cursor: pointer;
+        }
+
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.3);
+            z-index: 99;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            .sidebar.open {
+                transform: translateX(0);
+            }
+            .main-content {
+                margin-left: 0;
+                width: 100%;
+            }
+            .menu-toggle {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+            .search-header {
+                padding-left: 70px;
+            }
+            .metrics-2col {
+                grid-template-columns: 1fr;
+            }
+            .content-sections {
+                padding: 16px;
+            }
+        }
+
+        .watergpt-float {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: linear-gradient(145deg, #ffffff, #f6faff);
+            backdrop-filter: blur(12px);
+            border-radius: 60px;
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 8px 20px rgba(28, 126, 176, 0.25);
+            border: 1px solid rgba(44, 140, 187, 0.4);
+            z-index: 200;
+            font-weight: 600;
+            color: #186e9b;
+            cursor: default;
+            transition: all 0.3s;
+            animation: glowPulse 2s infinite;
+        }
+
+        @keyframes glowPulse {
+            0% { box-shadow: 0 4px 12px rgba(28, 126, 176, 0.2); border-color: rgba(44, 140, 187, 0.4);}
+            50% { box-shadow: 0 0 18px rgba(28, 140, 200, 0.6); border-color: #2c8cbb;}
+            100% { box-shadow: 0 4px 12px rgba(28, 126, 176, 0.2); border-color: rgba(44, 140, 187, 0.4);}
+        }
+        .watergpt-float i {
+            font-size: 1.6rem;
+        }
+    </style>
+</head>
+<body>
+<button class="menu-toggle" id="menuToggle"><i class="fas fa-bars"></i></button>
+<div class="overlay" id="overlay"></div>
+
+<div class="app-wrapper">
+    <!-- 左侧导航栏 -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <div class="logo-icon"><i class="fas fa-water"></i></div>
+                <div class="logo-text">
+                    <h2>AquaNerve</h2>
+                    <p>农村AI水务中枢</p>
+                </div>
+            </div>
+        </div>
+        <div class="nav-menu">
+            <div class="nav-item" data-section="process-section"><i class="fas fa-chalkboard-user"></i> <span>工艺流程</span></div>
+            <div class="nav-item" data-section="metrics-dash"><i class="fas fa-chart-line"></i> <span>智能监测</span></div>
+            <div class="nav-item" data-section="ops-section"><i class="fas fa-microchip"></i> <span>运行数据</span></div>
+            <div class="nav-item" data-section="resources-section"><i class="fas fa-database"></i> <span>知识资源</span></div>
+        </div>
+    </aside>
+
+    <div class="main-content">
+        <!-- 多引擎搜索区 -->
+        <div class="search-header">
+            <div class="engine-switch" id="engineSwitch">
+                <button class="engine-btn" data-engine="baidu">百度</button>
+                <button class="engine-btn active" data-engine="google">Google</button>
+                <button class="engine-btn" data-engine="bing">必应</button>
+            </div>
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="搜索污水处理知识、膜技术文献...">
+                <button id="searchBtn"><i class="fas fa-search"></i></button>
+            </div>
+        </div>
+
+        <div class="content-sections">
+            <!-- 可视化仪表板核心: 示意图 + 图表 + 3D膜区域 -->
+            <div class="dashboard-viz">
+                <div class="viz-title"><i class="fas fa-microscope" style="color:#1c7eb0;"></i> 生物反应器·膜分离示意图 (BioRender风格)</div>
+                <div class="bio-schematic">
+                    <div class="schematic-svg">
+                        <svg viewBox="0 0 800 160" xmlns="http://www.w3.org/2000/svg" style="width:100%; height:auto;">
+                            <rect width="800" height="160" fill="#F8FCFE" rx="24"/>
+                            <circle cx="80" cy="80" r="36" fill="#D9EAF3" stroke="#2179a5" stroke-width="1.8"/>
+                            <text x="62" y="86" font-size="12" fill="#1D6F9C">生物反应器</text>
+                            <path d="M130 80 L200 80" stroke="#2c8cbb" stroke-width="2.5" stroke-dasharray="5 3"/>
+                            <rect x="210" y="48" width="70" height="64" rx="12" fill="#E1F0F7" stroke="#2179a5" stroke-width="1.5"/>
+                            <text x="223" y="86" font-size="11" fill="#1D6F9C">膜组件</text>
+                            <path d="M290 80 L340 80" stroke="#2c8cbb" stroke-width="2"/>
+                            <rect x="350" y="55" width="80"  height="50" rx="20" fill="#D2E9F2" stroke="#147caa" stroke-width="1.6"/>
+                            <text x="370" y="86" font-size="10" fill="#116787">出水</text>
+                            <circle cx="540" cy="80" r="28" fill="#C4E0ED" stroke="#0f6b9e"/>
+                            <text x="520" y="86" font-size="10" fill="#125e86">水质传感器</text>
+                            <path d="M440 80 L500 80" stroke="#1c7eb0" stroke-width="2"/>
+                            <path fill="#CCE6F2" d="M620 40 L660 40 L660 120 L620 120 Z" rx="8"/>
+                            <text x="628" y="85" font-size="11" fill="#0b5e87">ZnO@ZIF-8</text>
+                            <text x="634" y="100" font-size="8" fill="#2f789b">纳米过滤层</text>
+                        </svg>
+                    </div>
+                </div>
+                <!-- 第二行 水质折线图 + 能源效率 + 3D 膜 -->
+                <div class="metrics-2col">
+                    <div class="metric-card">
+                        <h4 style="margin-bottom: 12px;"><i class="fas fa-chart-simple"></i> 水质趋势 (COD/mg·L⁻¹)</h4>
+                        <canvas id="waterQualityChart" width="400" height="180" style="max-width:100%; height:180px"></canvas>
+                        <div style="margin-top: 16px;">
+                            <h4><i class="fas fa-charging-station"></i> 能源效率 (kWh/m³)</h4>
+                            <canvas id="energyChart" width="400" height="100" style="max-height:100px"></canvas>
+                        </div>
+                    </div>
+                    <div class="metric-card">
+                        <h4><i class="fas fa-cube"></i> ZnO@ZIF-8 膜 3D 六边形结构 | 健康状态</h4>
+                        <div id="membraneCanvas" style="height: 200px; width:100%"></div>
+                        <div style="display: flex; justify-content: space-between; margin-top: 12px;">
+                            <span><i class="fas fa-heartbeat" style="color:#28a745;"></i> 健康指数: <strong>94%</strong> (稳定)</span>
+                            <span><i class="fas fa-thermometer-half"></i> 耐低温: -5°C 运行正常</span>
+                        </div>
+                        <div class="alert-warning" style="margin-top: 12px;">
+                            <i class="fas fa-exclamation-triangle" style="color:#e67e22;"></i> <strong>低温适应警报 (-5°C)</strong><br>
+                            极端天气模式启动，膜通量维持在额定92%，防冻保护激活。
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 以下按照左侧分类顺序排列 section -->
+            <!-- 1. 工艺流程区块 (process-section) -->
+            <div id="process-section" class="section-block">
+                <div class="section-title">工艺流程 & 智能控制</div>
+                <div class="section-desc">基于AI的MBR工艺优化与实时生物反应器模拟</div>
+                <div class="secondary-tabs" id="processTabs">
+                    <div class="sec-tab active" data-tabgroup="process" data-tab="0">操作手册</div>
+                    <div class="sec-tab" data-tabgroup="process" data-tab="1">工艺参数集</div>
+                </div>
+                <div class="card-grid" id="processGrid"></div>
+            </div>
+
+            <!-- 2. 智能监测区块 (metrics-dash) -->
+            <div id="metrics-dash" class="section-block">
+                <div class="section-title">关键指标 & 膜健康</div>
+                <div class="section-desc">实时水质、能耗预测及ZnO@ZIF-8完整性诊断</div>
+                <div class="secondary-tabs" id="metricTabs">
+                    <div class="sec-tab active" data-tabgroup="metric" data-tab="0">实时快照</div>
+                    <div class="sec-tab" data-tabgroup="metric" data-tab="1">历史基线</div>
+                </div>
+                <div class="card-grid" id="metricGrid"></div>
+            </div>
+
+            <!-- 3. 运行数据区块 -->
+            <div id="ops-section" class="section-block">
+                <div class="section-title">运行数据与低碳优化</div>
+                <div class="secondary-tabs" id="opsTabs">
+                    <div class="sec-tab active" data-tabgroup="ops" data-tab="0">能源报表</div>
+                    <div class="sec-tab" data-tabgroup="ops" data-tab="1">碳减排模拟</div>
+                </div>
+                <div class="card-grid" id="opsGrid"></div>
+            </div>
+
+            <!-- 4. 知识资源 -->
+            <div id="resources-section" class="section-block">
+                <div class="section-title">知识库 & 文献中心</div>
+                <div class="secondary-tabs" id="resourceTabs">
+                    <div class="sec-tab active" data-tabgroup="resource" data-tab="0">科研论文</div>
+                    <div class="sec-tab" data-tabgroup="resource" data-tab="1">技术规范</div>
+                </div>
+                <div class="card-grid" id="resourceGrid"></div>
+            </div>
+        </div>
+    </div>
+    <!-- 发光AI助手图标 -->
+    <div class="watergpt-float">
+        <i class="fas fa-robot"></i> <span>WaterGPT</span> <i class="fas fa-bolt" style="font-size:12px;"></i>
+    </div>
+</div>
+
+<script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'https://unpkg.com/three@0.128.0/examples/jsm/controls/OrbitControls.js';
+    
+    // ---------- 初始化Three.js 六边形膜结构 ----------
+    const container = document.getElementById('membraneCanvas');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xf9feff);
+    const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+    camera.position.set(3, 2, 5);
+    camera.lookAt(0, 0, 0);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.setPixelRatio(window.devicePixelRatio);
+    container.appendChild(renderer.domElement);
+    // 添加六边形环 + 晶体质感
+    const hexGroup = new THREE.Group();
+    const materialHex = new THREE.MeshStandardMaterial({ color: 0x2c8cbb, metalness: 0.65, roughness: 0.25, emissive: 0x0a4c6e });
+    for (let i = 0; i < 6; i++) {
+        const angle = (i / 6) * Math.PI * 2;
+        const radius = 1.2;
+        const hexGeo = new THREE.CylinderGeometry(0.4, 0.4, 0.2, 6);
+        const pillar = new THREE.Mesh(hexGeo, materialHex);
+        pillar.position.x = Math.cos(angle) * radius;
+        pillar.position.z = Math.sin(angle) * radius;
+        pillar.position.y = 0.1;
+        hexGroup.add(pillar);
+    }
+    const centerHex = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.25, 6), new THREE.MeshStandardMaterial({ color: 0x4aa3ce, emissive: 0x146b94, roughness: 0.3 }));
+    hexGroup.add(centerHex);
+    scene.add(hexGroup);
+    // 添加发光粒子围绕
+    const particleGeo = new THREE.BufferGeometry();
+    const particleCount = 200;
+    const positions = new Float32Array(particleCount * 3);
+    for (let i = 0; i < particleCount; i++) {
+        positions[i*3] = (Math.random() - 0.5) * 4;
+        positions[i*3+1] = Math.random() * 1.5;
+        positions[i*3+2] = (Math.random() - 0.5) * 4;
+    }
+    particleGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const particleMat = new THREE.PointsMaterial({ color: 0x7ac7e0, size: 0.03 });
+    const particles = new THREE.Points(particleGeo, particleMat);
+    scene.add(particles);
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+    scene.add(ambientLight);
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1);
+    dirLight.position.set(2, 5, 3);
+    scene.add(dirLight);
+    const backLight = new THREE.PointLight(0x6ab0de, 0.4);
+    backLight.position.set(-1, 1, -2);
+    scene.add(backLight);
+    function animate() {
+        requestAnimationFrame(animate);
+        hexGroup.rotation.y += 0.008;
+        particles.rotation.y += 0.002;
+        renderer.render(scene, camera);
+    }
+    animate();
+    window.addEventListener('resize', () => {
+        const width = container.clientWidth;
+        const height = container.clientHeight;
+        renderer.setSize(width, height);
+        camera.aspect = width / height;
+        camera.updateProjectionMatrix();
+    });
+    
+    // ----- 图表初始化 (水质折线图 + 能源曲线)-----
+    const ctxLine = document.getElementById('waterQualityChart').getContext('2d');
+    new Chart(ctxLine, {
+        type: 'line', data: { labels: ['1月','2月','3月','4月','5月','6月'], datasets: [{ label: 'COD (mg/L)', data: [58, 45, 37, 30, 28, 22], borderColor: '#1f7aa8', tension: 0.3, fill: false, pointBackgroundColor: '#2c8cbb' }] },
+        options: { responsive: true, maintainAspectRatio: true }
+    });
+    const energyCtx = document.getElementById('energyChart').getContext('2d');
+    new Chart(energyCtx, {
+        type: 'bar', data: { labels: ['W1','W2','W3','W4'], datasets: [{ label: 'kWh/m³', data: [0.52, 0.48, 0.45, 0.43], backgroundColor: '#7fbbd9' }] },
+        options: { responsive: true, maintainAspectRatio: true }
+    });
+</script>
+
+<script type="text/javascript">
+    // 卡片数据映射 (根据二级tab 展示卡片)
+    const cardData = {
+        process: [[
+            { icon:"fas fa-book-open", title:"MBR维护指南", desc:"生物反应器膜清洗步骤", link:"#" },
+            { icon:"fas fa-chart-simple", title:"参数调优手册", desc:"曝气策略AI推荐", link:"#" },
+            { icon:"fas fa-droplet", title:"污泥停留时间", desc:"SRT控制策略", link:"#" }
+        ],[
+            { icon:"fas fa-microchip", title:"污泥浓度MLSS", desc:"实时范围 6500 mg/L", link:"#" },
+            { icon:"fas fa-temperature-low", title:"低温适应性参数", desc:"-5°C下硝化效率", link:"#" }
+        ]],
+        metric: [[
+            { icon:"fas fa-chart-line", title:"浊度趋势", desc:"NTU 实时仪表板", link:"#" },
+            { icon:"fas fa-chart-pie", title:"能耗占比", desc:"曝气/泵送/膜清洗", link:"#" },
+            { icon:"fas fa-cube", title:"膜污染指数", desc:"跨膜压差预测", link:"#" }
+        ],[
+            { icon:"fas fa-database", title:"历史基准数据集", desc:"2024-2025水质档案", link:"#" },
+            { icon:"fas fa-chart-area", title:"年COD削减率", desc:"92% 有效率", link:"#" }
+        ]],
+        ops: [[
+            { icon:"fas fa-solar-panel", title:"光伏贡献率", desc:"农村电网+储能", link:"#" },
+            { icon:"fas fa-charging-station", title:"单位能耗优化", desc:"节省18% 电力", link:"#" }
+        ],[
+            { icon:"fas fa-leaf", title:"碳抵消量", desc:"2.4 tCO2/年", link:"#" },
+            { icon:"fas fa-cloud-sun", title:"低温碳足迹", desc:"能源策略", link:"#" }
+        ]],
+        resource: [[
+            { icon:"fas fa-file-alt", title:"ZnO@ZIF-8 膜研究", desc:"Advanced Materials 2025", link:"#" },
+            { icon:"fas fa-chalkboard", title:"AI for 农村污水", desc:"边缘学习案例", link:"#" }
+        ],[
+            { icon:"fas fa-gavel", title:"GB 农村排放标准", desc:"一级A 最新规范", link:"#" },
+            { icon:"fas fa-tools", title:"运维操作手册", desc:"冬季低温指南", link:"#" }
+        ]]
+    };
+    function renderCards(section, tabIndex) {
+        const gridId = { process:'processGrid', metric:'metricGrid', ops:'opsGrid', resource:'resourceGrid' }[section];
+        const containerDiv = document.getElementById(gridId);
+        if(!containerDiv) return;
+        const items = cardData[section][tabIndex] || [];
+        containerDiv.innerHTML = items.map(card => `
+            <div class="nav-card" onclick="window.open('${card.link}', '_blank')">
+                <div class="card-icon"><i class="${card.icon}"></i></div>
+                <div class="card-info"><h4>${card.title}</h4><p>${card.desc}</p></div>
+            </div>
+        `).join('');
+    }
+    // 二级标签切换绑定
+    function bindTabs(section, tabsContainerId, gridKey) {
+        const tabs = document.querySelectorAll(`#${tabsContainerId} .sec-tab`);
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                const parent = tab.parentElement;
+                Array.from(parent.children).forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                const idx = parseInt(tab.getAttribute('data-tab'));
+                renderCards(gridKey, idx);
+            });
+        });
+    }
+    // 初始化渲染所有卡片默认激活组
+    renderCards('process', 0);
+    renderCards('metric', 0);
+    renderCards('ops', 0);
+    renderCards('resource', 0);
+    bindTabs('process','processTabs','process');
+    bindTabs('metric','metricTabs','metric');
+    bindTabs('ops','opsTabs','ops');
+    bindTabs('resource','resourceTabs','resource');
+    
+    // ---- 滚动监听 + 侧边栏高亮 ----
+    const sections = ['process-section', 'metrics-dash', 'ops-section', 'resources-section'];
+    const navItems = document.querySelectorAll('.nav-item');
+    function updateActiveNav() {
+        let current = '';
+        for (let s of sections) {
+            const el = document.getElementById(s);
+            if (el) {
+                const rect = el.getBoundingClientRect();
+                if (rect.top <= 150 && rect.bottom >= 100) { current = s; break; }
+            }
+        }
+        navItems.forEach(item => {
+            const sectionId = item.getAttribute('data-section');
+            if (sectionId === current) item.classList.add('active');
+            else item.classList.remove('active');
+        });
+    }
+    window.addEventListener('scroll', updateActiveNav);
+    updateActiveNav();
+    // 点击导航平滑滚动
+    navItems.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const targetId = btn.getAttribute('data-section');
+            const target = document.getElementById(targetId);
+            if (target) { target.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+            if(window.innerWidth <= 768) closeSidebar();
+        });
+    });
+    // 搜索功能多引擎
+    let currentEngine = 'google';
+    document.querySelectorAll('.engine-btn').forEach(btn => {
+        btn.addEventListener('click', function(){
+            document.querySelectorAll('.engine-btn').forEach(b=>b.classList.remove('active'));
+            this.classList.add('active');
+            currentEngine = this.getAttribute('data-engine');
+        });
+    });
+    document.getElementById('searchBtn').addEventListener('click',()=>{
+        const query = document.getElementById('searchInput').value;
+        if(!query) return;
+        let url = '';
+        if(currentEngine === 'baidu') url = `https://www.baidu.com/s?wd=${encodeURIComponent(query)}`;
+        else if(currentEngine === 'google') url = `https://www.google.com/search?q=${encodeURIComponent(query)}`;
+        else url = `https://www.bing.com/search?q=${encodeURIComponent(query)}`;
+        window.open(url, '_blank');
+    });
+    // 汉堡菜单逻辑
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('overlay');
+    const toggleBtn = document.getElementById('menuToggle');
+    function openSidebar() { sidebar.classList.add('open'); overlay.style.display = 'block'; }
+    function closeSidebar() { sidebar.classList.remove('open'); overlay.style.display = 'none'; }
+    toggleBtn.addEventListener('click', openSidebar);
+    overlay.addEventListener('click', closeSidebar);
+</script>
+</body>
+</html>
